@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>List Urls</title>
+  <meta name="description" content="Organize, reorder, embed, and share URL lists backed by GitHub." />
+  <meta name="theme-color" content="#ffffff" />
+  <style>
+    :root {
+      --gh-bg: #ffffff;
+      --gh-canvas-subtle: #f6f8fa;
+      --gh-border: #d0d7de;
+      --gh-border-muted: #d8dee4;
+      --gh-fg: #1f2328;
+      --gh-fg-muted: #656d76;
+      --gh-accent: #0969da;
+      --gh-accent-emphasis: #0969da;
+      --gh-btn-bg: #f6f8fa;
+      --gh-btn-hover: #f3f4f6;
+      --gh-primary-bg: #1f883d;
+      --gh-primary-hover: #1a7f37;
+      --gh-danger: #cf222e;
+      --gh-danger-subtle: #ffebe9;
+      --gh-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      --gh-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--gh-canvas-subtle);
+      color: var(--gh-fg);
+      font-family: var(--gh-font);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre, textarea.gh-json-area {
+      font-family: var(--gh-mono);
+    }
+
+    .gh-top-bar {
+      background-color: var(--gh-canvas-subtle);
+      border-bottom: 1px solid var(--gh-border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .gh-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--gh-fg);
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .gh-repo-pill {
+      font-family: var(--gh-mono);
+      font-size: 12px;
+      color: var(--gh-fg-muted);
+      background-color: var(--gh-bg);
+      border: 1px solid var(--gh-border);
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+
+    .gh-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gh-btn {
+      background-color: var(--gh-btn-bg);
+      color: var(--gh-fg);
+      border: 1px solid var(--gh-border);
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
+      transition: background-color 0.15s ease;
+    }
+
+    .gh-btn:hover:not(:disabled) {
+      background-color: var(--gh-btn-hover);
+      border-color: var(--gh-border-muted);
+    }
+
+    .gh-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .gh-btn-primary {
+      background-color: var(--gh-primary-bg);
+      border-color: rgba(31, 35, 40, 0.15);
+      color: #ffffff;
+    }
+
+    .gh-btn-primary:hover:not(:disabled) {
+      background-color: var(--gh-primary-hover);
+      border-color: rgba(31, 35, 40, 0.15);
+    }
+
+    .gh-main {
+      max-width: 780px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+
+    .gh-error-banner {
+      display: none;
+      background-color: var(--gh-danger-subtle);
+      color: var(--gh-danger);
+      border: 1px solid rgba(207, 34, 46, 0.35);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .gh-error-banner.visible {
+      display: block;
+    }
+
+    .gh-loading {
+      display: none;
+      text-align: center;
+      color: var(--gh-fg-muted);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .gh-loading.visible {
+      display: block;
+    }
+
+    .gh-box {
+      background-color: var(--gh-bg);
+      border: 1px solid var(--gh-border);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(31, 35, 40, 0.04);
+    }
+
+    .gh-box-header {
+      background-color: var(--gh-canvas-subtle);
+      border-bottom: 1px solid var(--gh-border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .gh-list-title-input {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--gh-fg);
+      font-size: 18px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .gh-list-title-input:hover,
+    .gh-list-title-input:focus {
+      outline: none;
+      background-color: var(--gh-bg);
+      border-color: var(--gh-accent);
+    }
+
+    .gh-add-row {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--gh-border);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background-color: var(--gh-bg);
+    }
+
+    .gh-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      padding: 5px 12px;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--gh-fg);
+      background-color: var(--gh-bg);
+      border: 1px solid var(--gh-border);
+      border-radius: 6px;
+    }
+
+    .gh-input:focus {
+      outline: none;
+      border-color: var(--gh-accent);
+      box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15);
+    }
+
+    .gh-json-drawer {
+      display: none;
+      padding: 14px 16px;
+      background-color: var(--gh-canvas-subtle);
+      border-bottom: 1px solid var(--gh-border);
+    }
+
+    .gh-json-drawer.open {
+      display: block;
+    }
+
+    .gh-json-area {
+      width: 100%;
+      min-height: 150px;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--gh-fg);
+      background-color: var(--gh-bg);
+      border: 1px solid var(--gh-border);
+      border-radius: 6px;
+      resize: vertical;
+    }
+
+    .gh-json-area:focus {
+      outline: none;
+      border-color: var(--gh-accent);
+    }
+
+    .gh-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .gh-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--gh-border-muted);
+      background-color: var(--gh-bg);
+      transition: background-color 0.12s ease;
+    }
+
+    .gh-item:last-child {
+      border-bottom: none;
+    }
+
+    .gh-item:hover {
+      background-color: #f6f8fa;
+    }
+
+    .gh-item.dragging {
+      opacity: 0.65;
+      background-color: #ddf4ff;
+    }
+
+    .gh-item-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .gh-checkbox {
+      margin-top: 4px;
+      cursor: pointer;
+    }
+
+    .gh-item-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .gh-item-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--gh-fg);
+      word-break: break-word;
+    }
+
+    .gh-item-title.checked {
+      text-decoration: line-through;
+      color: var(--gh-fg-muted);
+    }
+
+    .gh-item-link {
+      display: inline-block;
+      color: var(--gh-accent);
+      text-decoration: none;
+      font-size: 13px;
+      word-break: break-all;
+      margin-top: 2px;
+    }
+
+    .gh-item-link:hover {
+      text-decoration: underline;
+    }
+
+    .gh-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .gh-icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--gh-fg-muted);
+      cursor: pointer;
+      padding: 3px 6px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .gh-icon-btn:hover {
+      background-color: rgba(208, 215, 222, 0.4);
+      color: var(--gh-fg);
+    }
+
+    .gh-icon-btn.delete:hover {
+      background-color: var(--gh-danger-subtle);
+      color: var(--gh-danger);
+    }
+
+    .gh-drag-handle {
+      cursor: grab;
+      color: var(--gh-fg-muted);
+      font-size: 15px;
+      padding: 2px 4px;
+      user-select: none;
+    }
+
+    .gh-drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .gh-edit-box {
+      margin-top: 8px;
+      padding: 10px;
+      background-color: var(--gh-canvas-subtle);
+      border: 1px solid var(--gh-border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gh-edit-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .gh-yt-embed {
+      margin-top: 10px;
+      border: 1px solid var(--gh-border);
+      border-radius: 6px;
+      overflow: hidden;
+      max-width: 480px;
+      aspect-ratio: 16 / 9;
+      background-color: #000;
+    }
+
+    .gh-yt-embed iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .gh-empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--gh-fg-muted);
+      font-size: 13px;
+    }
+
+    .gh-footer {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--gh-fg-muted);
+    }
+
+    .gh-footer a {
+      color: var(--gh-accent);
+      text-decoration: none;
+    }
+
+    .gh-footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <header class="gh-top-bar">
+    <a class="gh-brand" href="/" id="brandLink">
+      <span>List Urls</span>
+      <span class="gh-repo-pill">igiteam/listurls/files</span>
+    </a>
+
+    <div class="gh-toolbar">
+      <button type="button" class="gh-btn gh-btn-primary" id="shareBtn">Share</button>
+      <button type="button" class="gh-btn" id="toggleJsonBtn">JSON</button>
+      <button type="button" class="gh-btn" id="exportBtn">Export</button>
+      <button type="button" class="gh-btn" id="importBtn">Import</button>
+      <input type="file" id="fileInput" accept=".json,application/json" style="display:none;" />
+    </div>
+  </header>
+
+  <main class="gh-main">
+    <div id="errorBanner" class="gh-error-banner" role="alert"></div>
+    <div id="loadingIndicator" class="gh-loading">Loading...</div>
+
+    <section class="gh-box">
+      <div class="gh-box-header">
+        <input
+          type="text"
+          id="listTitleInput"
+          class="gh-list-title-input"
+          value="List Urls"
+          aria-label="List title"
+        />
+      </div>
+
+      <form class="gh-add-row" id="addItemForm">
+        <input
+          type="text"
+          id="itemTitleInput"
+          class="gh-input"
+          placeholder="Title (optional)"
+          autocomplete="off"
+        />
+        <input
+          type="text"
+          id="itemUrlInput"
+          class="gh-input"
+          placeholder="https://... or YouTube URL"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="gh-btn">Add</button>
+      </form>
+
+      <div id="jsonDrawer" class="gh-json-drawer">
+        <textarea
+          id="jsonTextarea"
+          class="gh-json-area"
+          placeholder='{"title":"My Links","items":[{"title":"Example","url":"https://example.com","checked":false}]}'
+        ></textarea>
+        <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="gh-btn" id="applyJsonBtn">Load JSON</button>
+        </div>
+      </div>
+
+      <ul id="itemsList" class="gh-list"></ul>
+      <div id="emptyState" class="gh-empty">No URLs yet. Paste a link above to start your list.</div>
+    </section>
+
+    <footer class="gh-footer">
+      <a href="https://buymeacoffee.com/igiteam" target="_blank" rel="noopener noreferrer">Buy me a coffee</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const API_ENDPOINT = '/api/file';
+
+      const errorBanner = document.getElementById('errorBanner');
+      const loadingIndicator = document.getElementById('loadingIndicator');
+      const listTitleInput = document.getElementById('listTitleInput');
+      const addItemForm = document.getElementById('addItemForm');
+      const itemTitleInput = document.getElementById('itemTitleInput');
+      const itemUrlInput = document.getElementById('itemUrlInput');
+      const itemsListEl = document.getElementById('itemsList');
+      const emptyStateEl = document.getElementById('emptyState');
+      const shareBtn = document.getElementById('shareBtn');
+      const toggleJsonBtn = document.getElementById('toggleJsonBtn');
+      const jsonDrawer = document.getElementById('jsonDrawer');
+      const jsonTextarea = document.getElementById('jsonTextarea');
+      const applyJsonBtn = document.getElementById('applyJsonBtn');
+      const exportBtn = document.getElementById('exportBtn');
+      const importBtn = document.getElementById('importBtn');
+      const fileInput = document.getElementById('fileInput');
+      const brandLink = document.getElementById('brandLink');
+
+      let state = {
+        title: 'List Urls',
+        items: []
+      };
+      let currentItemId = null;
+      let editingIndex = null;
+      let draggedIndex = null;
+
+      function clearError() {
+        errorBanner.textContent = '';
+        errorBanner.classList.remove('visible');
+      }
+
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.classList.add('visible');
+      }
+
+      function setLoading(isLoading) {
+        loadingIndicator.classList.toggle('visible', Boolean(isLoading));
+      }
+
+      function sanitizeId(raw) {
+        if (!raw || typeof raw !== 'string') return '';
+        return raw
+          .trim()
+          .replace(/\.json$/i, '')
+          .replace(/^\/+|\/+$/g, '')
+          .replace(/[^a-zA-Z0-9._-]/g, '-');
+      }
+
+      function getItemIdFromPath() {
+        const rawPath = decodeURIComponent(window.location.pathname || '/').replace(/^\/+|\/+$/g, '');
+        if (!rawPath || rawPath === 'index.html') return null;
+        const stripped = rawPath.startsWith('files/') ? rawPath.slice('files/'.length) : rawPath;
+        return sanitizeId(stripped) || null;
+      }
+
+      function normalizeUrl(raw) {
+        const trimmed = (raw || '').trim();
+        if (!trimmed) return '';
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        return `https://${trimmed}`;
+      }
+
+      function extractYouTubeId(urlStr) {
+        if (!urlStr) return null;
+        const patterns = [
+          /(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+          /youtube\.com\/(?:embed|v|shorts|live)\/([a-zA-Z0-9_-]{11})/
+        ];
+        for (const re of patterns) {
+          const m = urlStr.match(re);
+          if (m && m[1]) return m[1];
+        }
+        return null;
+      }
+
+      function syncJsonDrawer() {
+        jsonTextarea.value = JSON.stringify(state, null, 2);
+      }
+
+      function render() {
+        listTitleInput.value = state.title || 'List Urls';
+        document.title = state.title ? `${state.title} - List Urls` : 'List Urls';
+        itemsListEl.innerHTML = '';
+
+        if (!state.items.length) {
+          emptyStateEl.style.display = 'block';
+          syncJsonDrawer();
+          return;
+        }
+
+        emptyStateEl.style.display = 'none';
+
+        state.items.forEach((item, idx) => {
+          const li = document.createElement('li');
+          li.className = 'gh-item';
+          li.draggable = editingIndex !== idx;
+          li.dataset.index = String(idx);
+
+          li.addEventListener('dragstart', (e) => {
+            if (editingIndex !== null) return;
+            draggedIndex = idx;
+            li.classList.add('dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', String(idx));
+            }
+          });
+
+          li.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          });
+
+          li.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (draggedIndex === null || draggedIndex === idx) return;
+            const moved = state.items.splice(draggedIndex, 1)[0];
+            state.items.splice(idx, 0, moved);
+            draggedIndex = null;
+            render();
+          });
+
+          li.addEventListener('dragend', () => {
+            li.classList.remove('dragging');
+            draggedIndex = null;
+          });
+
+          const mainRow = document.createElement('div');
+          mainRow.className = 'gh-item-main';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'gh-checkbox';
+          checkbox.checked = Boolean(item.checked);
+          checkbox.addEventListener('change', () => {
+            item.checked = checkbox.checked;
+            render();
+          });
+
+          const content = document.createElement('div');
+          content.className = 'gh-item-content';
+
+          if (item.title) {
+            const titleEl = document.createElement('div');
+            titleEl.className = 'gh-item-title' + (item.checked ? ' checked' : '');
+            titleEl.textContent = item.title;
+            content.appendChild(titleEl);
+          }
+
+          const linkEl = document.createElement('a');
+          linkEl.className = 'gh-item-link';
+          linkEl.href = item.url;
+          linkEl.target = '_blank';
+          linkEl.rel = 'noopener noreferrer';
+          linkEl.textContent = item.url;
+          content.appendChild(linkEl);
+
+          const ytId = extractYouTubeId(item.url);
+          if (ytId) {
+            const embedWrap = document.createElement('div');
+            embedWrap.className = 'gh-yt-embed';
+            const iframe = document.createElement('iframe');
+            iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}`;
+            iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+            iframe.allowFullscreen = true;
+            embedWrap.appendChild(iframe);
+            content.appendChild(embedWrap);
+          }
+
+          if (editingIndex === idx) {
+            const editBox = document.createElement('div');
+            editBox.className = 'gh-edit-box';
+
+            const editTitle = document.createElement('input');
+            editTitle.type = 'text';
+            editTitle.className = 'gh-input';
+            editTitle.value = item.title || '';
+            editTitle.placeholder = 'Title';
+
+            const editUrl = document.createElement('input');
+            editUrl.type = 'text';
+            editUrl.className = 'gh-input';
+            editUrl.value = item.url || '';
+            editUrl.placeholder = 'https://...';
+
+            const editActions = document.createElement('div');
+            editActions.className = 'gh-edit-actions';
+
+            const saveEditBtn = document.createElement('button');
+            saveEditBtn.type = 'button';
+            saveEditBtn.className = 'gh-btn gh-btn-primary';
+            saveEditBtn.textContent = 'Save';
+            saveEditBtn.addEventListener('click', () => {
+              const nextUrl = normalizeUrl(editUrl.value);
+              if (!nextUrl) {
+                showError('URL cannot be empty');
+                return;
+              }
+              item.title = editTitle.value.trim();
+              item.url = nextUrl;
+              editingIndex = null;
+              clearError();
+              render();
+            });
+
+            const cancelEditBtn = document.createElement('button');
+            cancelEditBtn.type = 'button';
+            cancelEditBtn.className = 'gh-btn';
+            cancelEditBtn.textContent = 'Cancel';
+            cancelEditBtn.addEventListener('click', () => {
+              editingIndex = null;
+              render();
+            });
+
+            editActions.appendChild(cancelEditBtn);
+            editActions.appendChild(saveEditBtn);
+            editBox.appendChild(editTitle);
+            editBox.appendChild(editUrl);
+            editBox.appendChild(editActions);
+            content.appendChild(editBox);
+          }
+
+          const actions = document.createElement('div');
+          actions.className = 'gh-item-actions';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'gh-icon-btn';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => {
+            editingIndex = editingIndex === idx ? null : idx;
+            render();
+          });
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'gh-icon-btn delete';
+          removeBtn.textContent = '×';
+          removeBtn.title = 'Remove';
+          removeBtn.addEventListener('click', () => {
+            state.items.splice(idx, 1);
+            if (editingIndex === idx) editingIndex = null;
+            render();
+          });
+
+          const handle = document.createElement('span');
+          handle.className = 'gh-drag-handle';
+          handle.title = 'Drag to reorder';
+          handle.textContent = '⋮⋮';
+
+          actions.appendChild(editBtn);
+          actions.appendChild(removeBtn);
+          actions.appendChild(handle);
+
+          mainRow.appendChild(checkbox);
+          mainRow.appendChild(content);
+          mainRow.appendChild(actions);
+          li.appendChild(mainRow);
+          itemsListEl.appendChild(li);
+        });
+
+        syncJsonDrawer();
+      }
+
+      function loadFromData(rawData) {
+        if (Array.isArray(rawData)) {
+          state = {
+            title: state.title || 'List Urls',
+            items: rawData.map((entry) => ({
+              title: (entry && entry.title) || '',
+              url: normalizeUrl((entry && entry.url) || ''),
+              checked: Boolean(entry && entry.checked)
+            })).filter((it) => it.url)
+          };
+        } else if (rawData && typeof rawData === 'object') {
+          const list = Array.isArray(rawData.items) ? rawData.items : [];
+          state = {
+            title: typeof rawData.title === 'string' && rawData.title.trim() ? rawData.title.trim() : 'List Urls',
+            items: list.map((entry) => ({
+              title: (entry && entry.title) || '',
+              url: normalizeUrl((entry && entry.url) || ''),
+              checked: Boolean(entry && entry.checked)
+            })).filter((it) => it.url)
+          };
+        } else {
+          throw new Error('Invalid JSON structure');
+        }
+        editingIndex = null;
+        render();
+      }
+
+      async function loadListFromRepo(itemId) {
+        const cleanId = sanitizeId(itemId);
+        if (!cleanId) return;
+        currentItemId = cleanId;
+        clearError();
+        setLoading(true);
+
+        try {
+          const res = await fetch(`${API_ENDPOINT}?item_id=${encodeURIComponent(cleanId)}&_=${Date.now()}`, {
+            cache: 'no-store'
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(payload.error || `HTTP ${res.status}`);
+          }
+          loadFromData(payload.data);
+        } catch (err) {
+          showError(`Could not load "${cleanId}" (${err.message})`);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function shareListToRepo() {
+        clearError();
+        setLoading(true);
+        shareBtn.disabled = true;
+
+        try {
+          const res = await fetch(API_ENDPOINT, {
+            method: 'POST',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: state })
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(payload.error || `HTTP ${res.status}`);
+          }
+
+          const createdId = sanitizeId(payload.itemId || '');
+          if (!createdId) {
+            throw new Error('Server did not return a valid ID');
+          }
+
+          currentItemId = createdId;
+          const targetPath = `/${encodeURIComponent(createdId)}`;
+          if (window.location.pathname !== targetPath) {
+            window.history.pushState({ itemId: createdId }, '', targetPath);
+          }
+
+          const shareUrl = `${window.location.origin}${targetPath}`;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+              await navigator.clipboard.writeText(shareUrl);
+            } catch (_) {}
+          }
+        } catch (err) {
+          showError(`Share failed: ${err.message}`);
+        } finally {
+          shareBtn.disabled = false;
+          setLoading(false);
+        }
+      }
+
+      brandLink.addEventListener('click', (e) => {
+        if (window.location.pathname !== '/') {
+          e.preventDefault();
+          currentItemId = null;
+          state = { title: 'List Urls', items: [] };
+          clearError();
+          window.history.pushState({}, '', '/');
+          render();
+        }
+      });
+
+      listTitleInput.addEventListener('input', () => {
+        state.title = listTitleInput.value;
+        syncJsonDrawer();
+      });
+
+      addItemForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = normalizeUrl(itemUrlInput.value);
+        if (!url) {
+          showError('Please enter a URL');
+          return;
+        }
+        state.items.push({
+          title: itemTitleInput.value.trim(),
+          url,
+          checked: false
+        });
+        itemTitleInput.value = '';
+        itemUrlInput.value = '';
+        clearError();
+        render();
+        itemUrlInput.focus();
+      });
+
+      toggleJsonBtn.addEventListener('click', () => {
+        syncJsonDrawer();
+        jsonDrawer.classList.toggle('open');
+      });
+
+      applyJsonBtn.addEventListener('click', () => {
+        try {
+          loadFromData(JSON.parse(jsonTextarea.value));
+          clearError();
+        } catch (err) {
+          showError(`Invalid JSON: ${err.message}`);
+        }
+      });
+
+      exportBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${currentItemId || 'listurls'}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      importBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            loadFromData(JSON.parse(String(reader.result)));
+            clearError();
+          } catch (_) {
+            showError('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+        fileInput.value = '';
+      });
+
+      shareBtn.addEventListener('click', shareListToRepo);
+
+      window.addEventListener('popstate', () => {
+        const id = getItemIdFromPath();
+        if (id) loadListFromRepo(id);
+      });
+
+      render();
+      const initialId = getItemIdFromPath();
+      if (initialId) {
+        loadListFromRepo(initialId);
+      }
+    })();
+  </script>
+</body>
+</html>
